@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Second Conditional Challenge</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #48bb78;
+            --danger: #f56565;
+            --dark: #2d3748;
+            --light: #f7fafc;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--dark);
+            color: var(--light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #quiz-container {
+            background: white;
+            color: var(--dark);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Progress Bar */
+        #progress-wrapper {
+            width: 100%;
+            height: 12px;
+            background: #edf2f7;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 100%;
+            background: var(--primary);
+            transition: width 1s linear;
+        }
+
+        /* Question Text */
+        #question-text {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            line-height: 1.4;
+        }
+
+        /* Fat-Finger Buttons */
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: var(--light);
+            border: 2px solid #e2e8f0;
+            padding: 20px;
+            font-size: 1.1rem;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Visual Feedback States */
+        .correct-flash { background-color: var(--success) !important; color: white !important; }
+        .wrong-flash { background-color: var(--danger) !important; color: white !important; }
+
+        .hidden { display: none; }
+
+        #score-screen h2 { font-size: 2.5rem; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="quiz-container">
+        <div id="game-view">
+            <div id="progress-wrapper">
+                <div id="progress-bar"></div>
+            </div>
+            <div id="stats">Question <span id="q-count">1</span>/20</div>
+            <div id="question-text">Loading question...</div>
+            <div class="options-grid" id="options-container">
+                </div>
+        </div>
+
+        <div id="score-screen" class="hidden">
+            <h2>Quiz Complete!</h2>
+            <p style="font-size: 1.5rem;">Your Score: <span id="final-score">0</span>/20</p>
+            <button class="option-btn" style="width:100%; margin-top: 20px;" id="restart-btn">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "If I ___ (win) the lottery, I would travel the world.", a: ["won", "win", "would win", "wins"], correct: "won" },
+            { q: "She ___ (be) happier if she had more free time.", a: ["is", "would be", "will be", "was"], correct: "would be" },
+            { q: "If they ___ (have) enough money, they'd buy a house.", a: ["had", "have", "would have", "has"], correct: "had" },
+            { q: "What would you do if you ___ (see) a ghost?", a: ["see", "saw", "will see", "would see"], correct: "saw" },
+            { q: "If I were you, I ___ (not/go) there.", a: ["don't go", "won't go", "wouldn't go", "didn't go"], correct: "wouldn't go" },
+            { q: "If it ___ (snow) in July, I'd be very surprised.", a: ["snowed", "snows", "will snow", "would snow"], correct: "snowed" },
+            { q: "We ___ (help) you if we knew how.", a: ["will help", "help", "helped", "would help"], correct: "would help" },
+            { q: "If he ___ (not/smoke), he would feel much better.", a: ["didn't smoke", "doesn't smoke", "not smoke", "wouldn't smoke"], correct: "didn't smoke" },
+            { q: "If I ___ (be) an astronaut, I'd go to Mars.", a: ["am", "was", "were", "be"], correct: "were" },
+            { q: "Where ___ you live if you could live anywhere?", a: ["did", "will", "would", "do"], correct: "would" },
+            { q: "If she ___ (study) harder, she'd pass easily.", a: ["studies", "studied", "would study", "study"], correct: "studied" },
+            { q: "I'd call him if I ___ (have) his number.", a: ["have", "had", "will have", "would have"], correct: "had" },
+            { q: "If we ___ (not/have) to work, we'd go to the beach.", a: ["don't have", "not have", "didn't have", "won't have"], correct: "didn't have" },
+            { q: "If they ___ (know) the truth, they'd be angry.", a: ["knew", "know", "knowed", "would know"], correct: "knew" },
+            { q: "I ___ (buy) that car if I were rich.", a: ["buy", "will buy", "bought", "would buy"], correct: "would buy" },
+            { q: "If you ___ (exercise) more, you'd be fit.", a: ["exercise", "exercised", "will exercise", "would exercise"], correct: "exercised" },
+            { q: "If the weather ___ (be) better, we'd sit outside.", a: ["is", "was", "were", "will be"], correct: "were" },
+            { q: "She ___ (get) the job if she spoke English.", a: ["would get", "gets", "got", "will get"], correct: "would get" },
+            { q: "If I ___ (find) a wallet, I'd take it to the police.", a: ["find", "found", "will find", "would find"], correct: "found" },
+            { q: "Would you be scared if I ___ (jump) out now?", a: ["jump", "jumped", "will jump", "would jump"], correct: "jumped" }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let isLocked = false;
+        let timer;
+        let timeLeft = 50;
+
+        const container = document.getElementById('quiz-container');
+        const questionEl = document.getElementById('question-text');
+        const optionsEl = document.getElementById('options-container');
+        const progressBar = document.getElementById('progress-bar');
+        const countEl = document.getElementById('q-count');
+
+        function startTimer() {
+            timeLeft = 50;
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '100%';
+            
+            // Force reflow
+            void progressBar.offsetWidth;
+            
+            progressBar.style.transition = 'width 50s linear';
+            progressBar.style.width = '0%';
+
+            timer = setTimeout(() => {
+                handleAnswer(null); // Timeout counts as wrong
+            }, 50000);
+        }
+
+        function loadQuestion() {
+            isLocked = false;
+            clearTimeout(timer);
+            
+            const q = questions[currentIdx];
+            questionEl.innerText = q.q;
+            countEl.innerText = currentIdx + 1;
+            optionsEl.innerHTML = '';
+
+            q.a.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.addEventListener('click', () => handleAnswer(opt));
+                optionsEl.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function handleAnswer(selected) {
+            if (isLocked) return;
+            isLocked = true;
+            clearTimeout(timer);
+
+            const correctVal = questions[currentIdx].correct.trim().toLowerCase();
+            const isCorrect = selected && selected.trim().toLowerCase() === correctVal;
+
+            if (isCorrect) score++;
+
+            // Visual Flash Feedback
+            container.classList.add(isCorrect ? 'correct-flash' : 'wrong-flash');
+
+            setTimeout(() => {
+                container.classList.remove('correct-flash', 'wrong-flash');
+                currentIdx++;
+                
+                if (currentIdx < questions.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 800);
+        }
+
+        function showResults() {
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('score-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+        }
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            currentIdx = 0;
+            score = 0;
+            document.getElementById('game-view').classList.remove('hidden');
+            document.getElementById('score-screen').classList.add('hidden');
+            loadQuestion();
+        });
+
+        // Init
+        loadQuestion();
+    </script>
+</body>
+</html>
